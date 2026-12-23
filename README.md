@@ -150,6 +150,7 @@ Mediciones del 22 de diciembre de 2026 en un portátil con Windows 11, con otros
 | Revisiones del Banco Mundial desde 2015 | 538; 311 de ellas cambian el valor en 0,1 % o más |
 | Diferencia máxima entre la inflación anual del INEC y la del Banco Mundial | 0,0004 puntos (1970–2025) |
 | Memoria en reposo | Alrededor de 1,1 GB entre los cinco contenedores |
+| Reproducción | Copia limpia del repositorio, con estos pasos: mismas 2304 cifras y 538 revisiones |
 | Pruebas | 67: 63 en Python y PostgreSQL, 4 de los DAG |
 
 **Pendiente**
