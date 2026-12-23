@@ -79,10 +79,8 @@ class Flujo:
         pagina = self.cliente.obtener(self.config.inec_pagina)
         enlace = inec.buscar_enlace(pagina.cuerpo, pagina.url)
         anterior = self._consulta_reutilizable(INEC, inec.RECURSO, enlace)
-        if anterior:
-            r = self.cliente.obtener(enlace, anterior["etag"], anterior["modificada"])
-        else:
-            r = self.cliente.obtener(enlace)
+        condicion = (anterior["etag"], anterior["modificada"]) if anterior else (None, None)
+        r = self.cliente.obtener(enlace, *condicion, comprimir=False)
         return self._registrar(ejecucion_id, INEC, inec.RECURSO, "vigente", r, "zip", anterior)
 
     def _consulta_reutilizable(self, fuente: str, recurso: str, url: str) -> dict | None:

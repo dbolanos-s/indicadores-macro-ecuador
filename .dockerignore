@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!src
+!tablero
+!docker
+**/__pycache__
+**/*.egg-info

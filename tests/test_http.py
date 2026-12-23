@@ -28,8 +28,8 @@ def test_fuente_apagada(servidor):
 def test_se_identifica_y_usa_descarga_condicional(servidor):
     servidor.rutas["/x"] = (200, b"hola", {"ETag": '"1"'})
     cliente = Cliente(pausa=0)
-    primera = cliente.obtener(servidor.url + "/x")
-    segunda = cliente.obtener(servidor.url + "/x", etag=primera.etag)
+    primera = cliente.obtener(servidor.url + "/x", comprimir=False)
+    segunda = cliente.obtener(servidor.url + "/x", etag=primera.etag, comprimir=False)
     assert (primera.estado, segunda.estado, segunda.cuerpo) == (200, 304, b"")
     assert "indicadores-macro-ecuador" in servidor.peticiones[0][1]["User-Agent"]
 

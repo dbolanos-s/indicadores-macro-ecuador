@@ -28,6 +28,10 @@ class Servidor:
                 ruta = self.path.split("?")[0]
                 estado, cuerpo, cabeceras = externo.rutas.get(ruta, (404, b"", {}))
                 etag = cabeceras.get("ETag")
+                if etag and "gzip" in self.headers.get("Accept-Encoding", ""):
+                    # Igual que Apache: cambia el ETag y luego no lo reconoce.
+                    cabeceras = {**cabeceras, "ETag": etag[:-1] + '-gzip"'}
+                    etag = None
                 if estado == 200 and etag and self.headers.get("If-None-Match") == etag:
                     estado, cuerpo = 304, b""
                 self.send_response(estado)
