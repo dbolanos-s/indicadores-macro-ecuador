@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "macro-ec"
+version = "0.1.0"
+description = "Pipeline ETL de indicadores macroeconómicos de Ecuador con trazabilidad e historial de revisiones"
+requires-python = ">=3.12"
+dependencies = [
+  "requests>=2.32,<3",
+  "psycopg[binary]>=3.2,<4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<10", "ruff>=0.9"]
+tablero = ["streamlit>=1.40,<2", "pandas>=2.2,<4", "altair>=5.4,<7"]
+
+[project.scripts]
+macro-ec = "macro_ec.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+macro_ec = ["sql/*.sql", "sql/migraciones/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "bd: necesita PostgreSQL (TEST_DATABASE_URL)",
+  "airflow: necesita Airflow instalado (se ejecuta dentro del contenedor)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S608"]
