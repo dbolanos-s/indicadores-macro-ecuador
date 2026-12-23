@@ -48,8 +48,9 @@ class Original:
     def fragmento(self, ubicacion: dict[str, Any]) -> str:
         """Texto alrededor del valor, para mostrarlo a una persona."""
         if ubicacion["tipo"] == "json":
-            return json.dumps(
-                self.nodo(ubicacion["ruta"][:-1]), indent=2, ensure_ascii=False, default=str
+            fila = self.nodo(ubicacion["ruta"][:-1])
+            return "\n".join(
+                f"{k}: {json.dumps(v, ensure_ascii=False, default=str)}" for k, v in fila.items()
             )
         filas = self.filas(ubicacion)
         elegidas = [filas[2], filas[6], filas[ubicacion["fila"]]]
