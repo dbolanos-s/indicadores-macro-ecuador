@@ -22,3 +22,10 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Copias originales descargadas y registros
+/datos/
+/logs/
+*.egg-info/
+.ruff_cache/
+.coverage

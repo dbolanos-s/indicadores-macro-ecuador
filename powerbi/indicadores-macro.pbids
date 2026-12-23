@@ -1,0 +1,13 @@
+{
+  "version": "0.1",
+  "connections": [
+    {
+      "details": {
+        "protocol": "postgresql",
+        "address": { "server": "127.0.0.1:5434", "database": "macro" }
+      },
+      "options": {},
+      "mode": "Import"
+    }
+  ]
+}
