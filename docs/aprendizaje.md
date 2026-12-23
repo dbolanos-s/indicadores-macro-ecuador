@@ -2,7 +2,7 @@
 
 Para cada hito: qué se hizo, por qué, qué leer, qué le pueden preguntar y un ejercicio. Responda primero en voz alta y después compare.
 
-**El proyecto en 30 segundos:** «Es un pipeline que carga cada semana indicadores de Ecuador desde una API y un archivo. Airflow lo orquesta y PostgreSQL guarda los datos. Dos cosas lo distinguen: cada cifra se comprueba contra el archivo original y se guarda el historial cuando la fuente la corrige».
+**El proyecto en 30 segundos:** «Es un pipeline que carga indicadores de Ecuador desde una API y un archivo. Airflow lo orquesta y PostgreSQL guarda los datos. Dos cosas lo distinguen: cada cifra se comprueba contra el archivo original y se guarda el historial cuando la fuente la corrige».
 
 ---
 
@@ -18,7 +18,7 @@ Para cada hito: qué se hizo, por qué, qué leer, qué le pueden preguntar y un
 
 1. *¿Por qué dos fuentes?* Obligan a resolver problemas distintos: una API JSON y un ZIP con CSV pensado para personas. Además, permiten contrastar la inflación.
 2. *¿Por qué el INEC y no el Banco Central?* Publica un CSV mensual, con licencia CC BY 4.0 visible y datos desde 1969.
-3. *¿Cómo cuida a las fuentes?* Una ejecución por semana, una petición a la vez, un `User-Agent` que identifica el proyecto y descarga condicional.
+3. *¿Cómo cuida a las fuentes?* Se lanza a mano, hace una petición a la vez, un `User-Agent` que identifica el proyecto y descarga condicional.
 4. *¿Qué diferencia hay con descargar un CSV y graficarlo?* Aquí queda registrado de dónde salió cada valor y qué decía antes.
 
 **Tu turno.** Abra en el navegador la dirección del Banco Mundial para `FP.CPI.TOTL.ZG` (está en el tablero, en «Dirección consultada»). Busque el año 2020 y compare el valor con el tablero.
@@ -67,7 +67,7 @@ Para cada hito: qué se hizo, por qué, qué leer, qué le pueden preguntar y un
 
 ## Hito 4. Orquestación con Airflow
 
-**Qué se hizo.** Un DAG semanal con dos ramas independientes y otro manual para el historial. Airflow 3.4.1 corre con `LocalExecutor`, sin Celery ni Redis.
+**Qué se hizo.** Un DAG principal con dos ramas independientes y otro manual para el historial. Airflow 3.4.1 corre con `LocalExecutor`, sin Celery ni Redis.
 
 **Por qué.** El DAG solo decide orden, reintentos y avisos. La lógica está en `macro_ec`, que se prueba sin Airflow. Entre tareas pasa un identificador, no los datos.
 
@@ -75,7 +75,7 @@ Para cada hito: qué se hizo, por qué, qué leer, qué le pueden preguntar y un
 
 **Preguntas**
 
-1. *¿Por qué Airflow y no cron?* Cron lanza un comando. Airflow añade dependencias, reintentos por tarea, historial y alertas. Para un solo script, cron bastaría.
+1. *¿Por qué Airflow y no cron?* Cron lanza un comando. Airflow añade dependencias, reintentos por tarea, historial y alertas. Para un solo script, cron bastaría. En esta demostración el DAG se lanza a mano; `PROGRAMACION` activa el horario semanal.
 2. *¿Qué hace `trigger_rule="all_done"`?* Ejecuta `comprobar` y `cerrar` aunque una rama falle. `cerrar` lanza un error si falta una fuente, para que Airflow no muestre en verde una ejecución incompleta.
 3. *¿Todos los errores se reintentan?* No. Un 503 sí. Un cambio de formato usa `AirflowFailException` y falla de inmediato.
 4. *¿Por qué `LocalExecutor`?* Hay pocas tareas y una sola máquina. Celery reparte trabajo entre varias y exige un intermediario como Redis.
@@ -98,24 +98,24 @@ Para cada hito: qué se hizo, por qué, qué leer, qué le pueden preguntar y un
 1. *¿Por qué un usuario aparte?* Por mínimo privilegio: `lector_bi` solo lee el esquema `analitica`. No puede escribir ni ver las tablas internas.
 2. *¿Por qué el gráfico de revisiones tiene forma de escalera?* Un valor sigue vigente hasta que se publica otro. Una línea inclinada sugeriría un cambio gradual.
 3. *¿La coincidencia entre INEC y Banco Mundial valida el dato?* Muestra que el cálculo y la carga son coherentes. No es una confirmación independiente.
-4. *¿Ya funciona con Power BI?* Responda la verdad: la conexión está preparada, pero falta comprobarla.
+4. *¿Usa Power BI?* No. El tablero es de Streamlit. Las vistas permitirían conectarlo como ampliación.
 
-**Tu turno.** Siga [la guía](../powerbi/README.md), conecte Power BI Desktop y reproduzca el gráfico de inflación anual. Compare tres valores con el tablero, anote los problemas y actualice el estado de esa página.
+**Tu turno.** Agregue a la pestaña «Calidad y ejecuciones» un filtro por motivo de rechazo. Compruebe que la cuenta coincide con una consulta a `analitica.rechazos`.
 
 ---
 
 ## Hito 6. Documentación y medición
 
-**Qué se hizo.** El README, las capturas y una tabla que separa lo medido de lo pendiente.
+**Qué se hizo.** El README, las capturas y una tabla de mediciones con sus límites.
 
 **Por qué.** Un número sin método no se puede defender.
 
-**Lea:** [README.md](../README.md), sección «Medido y pendiente».
+**Lea:** [README.md](../README.md), sección «Mediciones».
 
 **Preguntas**
 
-1. *¿Qué tan confiable es?* Hay cinco ejecuciones correctas de un solo día. Es una prueba de funcionamiento, no de estabilidad a largo plazo.
+1. *¿Qué tan confiable es?* Hay seis ejecuciones correctas en dos días. Es una prueba de funcionamiento, no de estabilidad a largo plazo.
 2. *¿Qué falla sigue sin cubrir?* Que la fuente publique un valor equivocado pero plausible. Se notaría solo si después lo corrige.
-3. *¿Qué haría después?* Conectar Power BI, sumar el Banco Central y acumular semanas de ejecuciones.
+3. *¿Qué haría después?* Sumar el Banco Central y activar la programación para acumular semanas de ejecuciones.
 
 **Tu turno.** Agregue el indicador `NY.GDP.PCAP.CD` (PIB per cápita) en `catalogo.py`. Decida un rango razonable, reconstruya con `docker compose up -d --build`, ejecute el DAG y rastree un valor. ¿Cuántos archivos tuvo que tocar?

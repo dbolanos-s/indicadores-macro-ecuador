@@ -1,6 +1,6 @@
 # Plan del proyecto
 
-Fecha: 22 de diciembre de 2026.
+Fecha: 22 de diciembre de 2026. Ajuste del 23: por ser una demostración, la carga se lanza a mano y la programación semanal es opcional.
 
 ## Problema y objetivo
 

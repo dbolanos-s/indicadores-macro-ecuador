@@ -1,6 +1,6 @@
-# Conexión con Power BI
+# Conexión con Power BI (ampliación opcional)
 
-> **Estado: preparada, sin comprobar.** El usuario de solo lectura y las vistas se probaron con SQL. La conexión desde Power BI Desktop y las medidas DAX de esta página todavía no se han ejecutado.
+> **No forma parte de esta versión y no se ha comprobado.** El usuario de solo lectura y las vistas se probaron con SQL. La conexión desde Power BI Desktop y las medidas DAX de esta página todavía no se han ejecutado.
 
 ## Conectarse
 

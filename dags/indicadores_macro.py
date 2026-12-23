@@ -1,4 +1,6 @@
-"""Carga semanal de indicadores de Ecuador desde el Banco Mundial y el INEC."""
+"""Carga de indicadores de Ecuador desde el Banco Mundial y el INEC."""
+
+import os
 
 import pendulum
 from airflow.sdk import dag, get_current_context, task, task_group
@@ -13,8 +15,8 @@ from macro_ec.flujo import Flujo
 @dag(
     dag_id="indicadores_macro",
     description="Extrae, valida y carga indicadores del Banco Mundial y del INEC",
-    # Lunes a las 07:00 de Guayaquil. Las fuentes cambian una vez al mes o menos.
-    schedule="0 7 * * 1",
+    # Sin PROGRAMACION, el DAG solo corre cuando alguien lo lanza.
+    schedule=os.environ.get("PROGRAMACION") or None,
     start_date=pendulum.datetime(2026, 12, 1, tz="America/Guayaquil"),
     catchup=False,
     max_active_runs=1,

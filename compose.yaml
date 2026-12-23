@@ -1,17 +1,18 @@
 name: indicadores-macro
 
+# Ningún servicio se reinicia solo: hay que levantarlos a propósito.
 x-airflow: &airflow
   build:
     context: .
     dockerfile: docker/airflow/Dockerfile
   image: indicadores-macro-airflow:3.4.1
   user: "${AIRFLOW_UID:-50000}:0"
-  restart: unless-stopped
+  restart: "no"
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__PARALLELISM: "2"
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?ejecute python scripts/crear_env.py}
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api:8080/execution/
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
@@ -28,6 +29,7 @@ x-airflow: &airflow
     RUTA_CRUDO: /opt/airflow/datos/crudo
     ALERTA_WEBHOOK_URL: ${ALERTA_WEBHOOK_URL:-}
     REINTENTO_SEGUNDOS: ${REINTENTO_SEGUNDOS:-60}
+    PROGRAMACION: ${PROGRAMACION:-}
     BM_API: ${BM_API:-}
     INEC_PAGINA: ${INEC_PAGINA:-}
   volumes:
@@ -44,7 +46,7 @@ x-airflow: &airflow
 services:
   postgres:
     image: postgres:17-alpine
-    restart: unless-stopped
+    restart: "no"
     command: postgres -c shared_buffers=64MB -c max_connections=60
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ejecute python scripts/crear_env.py}
@@ -66,7 +68,6 @@ services:
   # Prepara las dos bases y la contraseña de admin, y termina.
   airflow-init:
     <<: *airflow
-    restart: "no"
     environment:
       <<: *airflow-env
       AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
@@ -105,7 +106,7 @@ services:
       context: .
       dockerfile: docker/tablero/Dockerfile
     image: indicadores-macro-tablero:0.1.0
-    restart: unless-stopped
+    restart: "no"
     environment:
       LECTOR_DATABASE_URL: postgresql://lector_bi:${LECTOR_DB_PASSWORD}@postgres:5432/macro
       RUTA_CRUDO: /datos/crudo
