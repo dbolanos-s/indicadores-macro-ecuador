@@ -39,12 +39,18 @@ class Cliente:
         self._sesion.headers["User-Agent"] = AGENTE
 
     def obtener(
-        self, url: str, etag: str | None = None, modificada: str | None = None
+        self,
+        url: str,
+        etag: str | None = None,
+        modificada: str | None = None,
+        comprimir: bool = True,
     ) -> Respuesta:
         faltan = self.pausa - (time.monotonic() - self._ultima)
         if faltan > 0:
             time.sleep(faltan)
-        cabeceras = {}
+        # Apache añade «-gzip» al ETag cuando comprime y después no lo reconoce: respondería 200
+        # siempre. Un ZIP ya está comprimido, así que se pide tal cual.
+        cabeceras = {} if comprimir else {"Accept-Encoding": "identity"}
         if etag:
             cabeceras["If-None-Match"] = etag
         if modificada:

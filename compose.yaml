@@ -1,0 +1,122 @@
+name: indicadores-macro
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: docker/airflow/Dockerfile
+  image: indicadores-macro-airflow:3.4.1
+  user: "${AIRFLOW_UID:-50000}:0"
+  restart: unless-stopped
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?ejecute python scripts/crear_env.py}
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api:8080/execution/
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/auth/contrasenas.json
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@postgres:5432/airflow
+    AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE: "3"
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY}
+    AIRFLOW__API__WORKERS: "1"
+    AIRFLOW__API__BASE_URL: http://localhost:8081
+    AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
+    AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "60"
+    DATABASE_URL: postgresql://macro:${MACRO_DB_PASSWORD}@postgres:5432/macro
+    RUTA_CRUDO: /opt/airflow/datos/crudo
+    ALERTA_WEBHOOK_URL: ${ALERTA_WEBHOOK_URL:-}
+    REINTENTO_SEGUNDOS: ${REINTENTO_SEGUNDOS:-60}
+    BM_API: ${BM_API:-}
+    INEC_PAGINA: ${INEC_PAGINA:-}
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - ./datos:/opt/airflow/datos
+    - airflow-logs:/opt/airflow/logs
+    - airflow-auth:/opt/airflow/auth
+  depends_on: &airflow-depende
+    postgres: { condition: service_healthy }
+    airflow-init: { condition: service_completed_successfully }
+  logging: &registro
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command: postgres -c shared_buffers=64MB -c max_connections=60
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ejecute python scripts/crear_env.py}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      MACRO_DB_PASSWORD: ${MACRO_DB_PASSWORD}
+      LECTOR_DB_PASSWORD: ${LECTOR_DB_PASSWORD}
+    ports: ["127.0.0.1:5434:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h obliga a esperar al servidor definitivo, no al temporal de la inicialización
+      test: pg_isready -h 127.0.0.1 -U postgres -d macro
+      interval: 5s
+      retries: 20
+    mem_limit: 384m
+    logging: *registro
+
+  # Prepara las dos bases y la contraseña de admin, y termina.
+  airflow-init:
+    <<: *airflow
+    restart: "no"
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    command: ["bash", "/preparar.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 768m
+
+  airflow-api:
+    <<: *airflow
+    command: api-server
+    ports: ["127.0.0.1:8081:8080"]
+    healthcheck:
+      test: curl -fsS http://localhost:8080/api/v2/version
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    mem_limit: 1g
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      <<: *airflow-depende
+      airflow-api: { condition: service_healthy }
+    mem_limit: 1536m
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+    mem_limit: 768m
+
+  tablero:
+    build:
+      context: .
+      dockerfile: docker/tablero/Dockerfile
+    image: indicadores-macro-tablero:0.1.0
+    restart: unless-stopped
+    environment:
+      LECTOR_DATABASE_URL: postgresql://lector_bi:${LECTOR_DB_PASSWORD}@postgres:5432/macro
+      RUTA_CRUDO: /datos/crudo
+    ports: ["127.0.0.1:8502:8501"]
+    volumes: ["./datos:/datos:ro"]
+    depends_on:
+      airflow-init: { condition: service_completed_successfully }
+    mem_limit: 512m
+    logging: *registro
+
+volumes:
+  pgdata:
+  airflow-logs:
+  airflow-auth:
