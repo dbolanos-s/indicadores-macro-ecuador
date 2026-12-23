@@ -1,0 +1,38 @@
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: macro
+          POSTGRES_PASSWORD: solo-para-ci
+          POSTGRES_DB: macro_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U macro -d macro_test" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[dev,tablero]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql://macro:solo-para-ci@127.0.0.1:5432/macro_test
+  dags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t macro-airflow -f docker/airflow/Dockerfile .
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo macro-airflow bash -c "pytest -q -p no:cacheprovider tests/test_dags.py"

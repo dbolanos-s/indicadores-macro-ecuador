@@ -25,7 +25,9 @@ from macro_ec.flujo import Flujo
 def indicadores_macro():
     @task
     def abrir() -> int:
-        return Flujo().abrir(f"indicadores_macro__{get_current_context()['run_id']}", "programado")
+        run_id = get_current_context()["run_id"]
+        proceso = "programado" if run_id.startswith("scheduled__") else "manual"
+        return Flujo().abrir(f"indicadores_macro__{run_id}", proceso)
 
     # Una petición a la vez para no sobrecargar la fuente.
     @task(max_active_tis_per_dag=1)

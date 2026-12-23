@@ -308,3 +308,16 @@ def test_consultada_en_queda_registrada(flujo, cn):
     antes = datetime.now(UTC)
     flujo.extraer_banco_mundial(flujo.abrir("x", "prueba"), INFLACION)
     assert cn.execute("SELECT consultada_en FROM operacion.consulta").fetchone()[0] >= antes
+
+
+def test_el_tablero_muestra_el_origen(flujo, url_bd, tmp_path, monkeypatch):
+    prueba = pytest.importorskip("streamlit.testing.v1")
+    flujo.ejecutar("uno")
+    monkeypatch.setenv("LECTOR_DATABASE_URL", url_bd)
+    monkeypatch.setenv("RUTA_CRUDO", str(tmp_path))
+    app = prueba.AppTest.from_file("../tablero/app.py", default_timeout=60).run()
+    assert not app.exception
+    for codigo in ("IPC_VAR_ANUAL", INFLACION):
+        app.selectbox(key="indicador").select(codigo).run()
+        assert not app.exception
+        assert any("Coincide" in s.value for s in app.success)

@@ -21,7 +21,7 @@ x-airflow: &airflow
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
     AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY}
     AIRFLOW__API__WORKERS: "1"
-    AIRFLOW__API__BASE_URL: http://localhost:8081
+    AIRFLOW__API__BASE_URL: http://localhost:${PUERTO_AIRFLOW:-8081}
     AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
     AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: "60"
     DATABASE_URL: postgresql://macro:${MACRO_DB_PASSWORD}@postgres:5432/macro
@@ -51,7 +51,7 @@ services:
       AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
       MACRO_DB_PASSWORD: ${MACRO_DB_PASSWORD}
       LECTOR_DB_PASSWORD: ${LECTOR_DB_PASSWORD}
-    ports: ["127.0.0.1:5434:5432"]
+    ports: ["127.0.0.1:${PUERTO_POSTGRES:-5434}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres:/docker-entrypoint-initdb.d:ro
@@ -78,7 +78,7 @@ services:
   airflow-api:
     <<: *airflow
     command: api-server
-    ports: ["127.0.0.1:8081:8080"]
+    ports: ["127.0.0.1:${PUERTO_AIRFLOW:-8081}:8080"]
     healthcheck:
       test: curl -fsS http://localhost:8080/api/v2/version
       interval: 15s
@@ -109,7 +109,7 @@ services:
     environment:
       LECTOR_DATABASE_URL: postgresql://lector_bi:${LECTOR_DB_PASSWORD}@postgres:5432/macro
       RUTA_CRUDO: /datos/crudo
-    ports: ["127.0.0.1:8502:8501"]
+    ports: ["127.0.0.1:${PUERTO_TABLERO:-8502}:8501"]
     volumes: ["./datos:/datos:ro"]
     depends_on:
       airflow-init: { condition: service_completed_successfully }
